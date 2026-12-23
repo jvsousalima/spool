@@ -54,7 +54,7 @@ export function showResults(into: HTMLElement) {
   into.replaceChildren(
     make('p', { class: 'lead', text: t(
       `${main.parts} open-source parts that the program never learned from, sliced by Bambu Studio for a Bambu Lab A1 and measured here. Half of the parts are within ${main.grams.middle}% of its weight and ${main.time.middle}% of its time.`,
-      `${main.parts} peças de código aberto com que o programa nunca aprendeu, fatiadas pelo Bambu Studio para uma Bambu Lab A1 e medidas aqui. Em metade das peças, a diferença é de até ${percent(main.grams.middle)} no peso e ${percent(main.time.middle)} no tempo.`,
+      `${main.parts} peças de código aberto que o programa nunca tinha visto, fatiadas pelo Bambu Studio para uma Bambu Lab A1 e medidas aqui. Em metade das peças, a diferença é de até ${percent(main.grams.middle)} no peso e ${percent(main.time.middle)} no tempo.`,
     ) }),
     make('div', { class: 'charts' },
       chart(t('Weight', 'Peso'), 'g', points.map(([name, real, mine]) => ({ name, real, mine })), [0.1, 1, 10, 100], [0.06, 330]),

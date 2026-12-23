@@ -80,7 +80,7 @@ export function inspect(mesh: Mesh, profile: Profile, material: Material): Part 
   }
   if (result.support > 0.3 && result.support / (result.part + result.support) > 0.03) {
     const share = Math.round((100 * result.support) / (result.part + result.support));
-    troubles.push({ kind: 'support', severity: share > 30 ? 'fix' : 'note', title: t(`Needs ${grams(result.support)} g of support`, `Precisa de ${grams(result.support)} g de suporte`), advice: t(`${share}% of the plastic is thrown away, and the places it touches come out rough.`, `${share}% do plástico vai para o lixo, e onde ele encosta fica áspero.`), marks: 'support' });
+    troubles.push({ kind: 'support', severity: share > 30 ? 'fix' : 'note', title: t(`Needs ${grams(result.support)} g of support`, `Precisa de ${grams(result.support)} g de suporte`), advice: t(`${share}% of the plastic is thrown away, and the places it touches come out rough.`, `${share}% do plástico vai para o lixo, e onde o suporte encosta fica áspero.`), marks: 'support' });
   }
   const across = Math.sqrt(totals.touches);
   if (totals.touches < 1) troubles.push({ kind: 'small-base', severity: 'fix', title: t('Almost nothing touches the table', 'Quase nada encosta na mesa'), advice: t('It can come loose while printing. Turn it, or give it a flat side.', 'A peça pode se soltar durante a impressão. Vire, ou crie um lado plano.') });
