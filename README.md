@@ -2,7 +2,7 @@
 
 A client drops a 3D file and gets the price of printing it. Spool **slices the part in the browser**, shows what will go wrong in the print, finds a better side to print it on, and says which day it will be ready.
 
-**Try it:** https://spool-quote.vercel.app (the file never leaves your browser)
+**Try it:** https://spool-quote.vercel.app, in English and in [Brazilian Portuguese](https://spool-quote.vercel.app/?lang=pt) (the file never leaves your browser)
 
 ![A headphone hook on the plate of a printer, with the places that need support painted purple. Next to it, the price, the day and the options. Below it, a note says that it prints better on another side](docs/preview.jpg)
 

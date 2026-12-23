@@ -3,9 +3,10 @@ import { betterSide, inspect, type Better, type Part } from '../engine/inspect';
 import { turned, weld, type Mesh, type Turn } from '../engine/mesh';
 import { MATERIALS, type MaterialName, type Quality } from '../engine/profile';
 import { NotReadable, read } from '../engine/read';
+import { speak, t, type Language } from '../language';
 import { profileOf } from '../shop/order';
 
-export interface Ask { job: number; file?: { name: string; bytes: Uint8Array }; turn?: Turn; material: MaterialName; quality: Quality; infill: number }
+export interface Ask { job: number; file?: { name: string; bytes: Uint8Array }; turn?: Turn; material: MaterialName; quality: Quality; infill: number; language: Language }
 export type Answer =
   | { job: number; kind: 'mesh'; corners: Float32Array; faces: Uint32Array | Int32Array; turn?: Turn }
   | { job: number; kind: 'part'; part: Part; took: number }
@@ -29,6 +30,7 @@ async function work() {
   for (let ask = waiting; ask; ask = waiting) {
     waiting = undefined;
     const { job, file, turn, material: name } = ask;
+    speak(ask.language);
     try {
       const began = performance.now();
       if (file) {
@@ -48,7 +50,7 @@ async function work() {
       if (waiting) continue;
       page.postMessage({ job, kind: 'better', better: betterSide(mesh, profile, material, part) });
     } catch (error) {
-      page.postMessage({ job, kind: 'error', says: error instanceof NotReadable ? error.message : 'Something went wrong while reading this file. Try to export it again as STL.' });
+      page.postMessage({ job, kind: 'error', says: error instanceof NotReadable ? error.message : t('Something went wrong while reading this file. Try to export it again as STL.', 'Algo deu errado ao ler este arquivo. Tente exportar de novo como STL.') });
     }
     await breathe();
   }

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Spool: instant quotes for 3D printing</title>
+    <title data-pt="Spool: orçamento na hora para impressão 3D">Spool: instant quotes for 3D printing</title>
     <meta name="description" content="Drop a 3D file. Spool slices it in the browser, shows what will go wrong in the print, finds a better side to print on, and gives the price and the day." />
     <meta property="og:url" content="https://spool-quote.vercel.app">
     <meta property="og:image" content="https://spool-quote.vercel.app/share.jpg">
@@ -14,33 +14,35 @@
     <meta property="og:image:height" content="628" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#a9d3dc" />
+    <link rel="alternate" hreflang="en" href="https://spool-quote.vercel.app" />
+    <link rel="alternate" hreflang="pt-BR" href="https://spool-quote.vercel.app/?lang=pt" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <script type="module" src="/src/page/main.ts"></script>
   </head>
   <body>
     <header>
       <strong class="brand">Spool</strong>
-      <nav><a href="#floor">Printers</a><a href="#close">How close it is</a><a href="https://github.com/jvsousalima/spool">GitHub</a></nav>
+      <nav><a href="#floor" data-pt="Impressoras">Printers</a><a href="#close" data-pt="O quanto acerta">How close it is</a><a href="https://github.com/jvsousalima/spool">GitHub</a><span class="language" role="group" aria-label="Language" data-pt-label="Idioma"><button type="button" value="en" lang="en" aria-pressed="true">English</button><button type="button" value="pt" lang="pt-BR" aria-pressed="false">PT-BR</button></span></nav>
     </header>
 
     <main>
       <section id="counter" aria-labelledby="title">
         <div class="hello">
-          <h1 id="title">Drop a 3D file, get the price</h1>
-          <p>It slices the part right here, shows what will go wrong in the print, and says when it can be ready.</p>
+          <h1 id="title" data-pt="Solte um arquivo 3D e veja o preço">Drop a 3D file, get the price</h1>
+          <p data-pt="A peça é fatiada aqui mesmo. Você vê o que vai dar errado na impressão e quando ela pode ficar pronta.">It slices the part right here, shows what will go wrong in the print, and says when it can be ready.</p>
         </div>
 
         <div class="bench">
           <div class="left">
             <div id="stage">
-              <div id="upTo"><input id="layer" type="range" min="1" max="1" value="1" step="1" aria-label="Show the part up to this layer" /><output id="layerSays"></output></div>
+              <div id="upTo"><input id="layer" type="range" min="1" max="1" value="1" step="1" aria-label="Show the part up to this layer" data-pt-label="Mostrar a peça até esta camada" /><output id="layerSays"></output></div>
               <p id="working" role="status"></p>
-              <p id="over" aria-hidden="true">Drop it here</p>
+              <p id="over" aria-hidden="true" data-pt="Solte aqui">Drop it here</p>
             </div>
             <div class="files">
-              <label class="choose">Choose a file<input id="file" type="file" accept=".stl,.3mf,.obj" /></label>
-              <span class="kinds">STL, 3MF or OBJ. <span id="stays"></span></span>
-              <div id="samples" role="group" aria-labelledby="orTry"><span id="orTry">Or try:</span></div>
+              <label class="choose"><span data-pt="Escolher arquivo">Choose a file</span><input id="file" type="file" accept=".stl,.3mf,.obj" /></label>
+              <span class="kinds"><span data-pt="STL, 3MF ou OBJ.">STL, 3MF or OBJ.</span> <span id="stays"></span></span>
+              <div id="samples" role="group" aria-labelledby="orTry"><span id="orTry" data-pt="Ou teste:">Or try:</span></div>
             </div>
             <div id="report">
               <p id="about"></p>
@@ -49,19 +51,19 @@
             </div>
           </div>
 
-          <form id="quote" aria-label="Quote">
+          <form id="quote" aria-label="Quote" data-pt-label="Orçamento">
             <p id="price" role="status"></p>
             <p id="ready"></p>
-            <fieldset id="colours"><legend>Colour</legend></fieldset>
-            <fieldset id="materials" class="pick"><legend>Plastic</legend></fieldset>
-            <fieldset id="qualities" class="pick"><legend>Finish</legend></fieldset>
-            <fieldset id="infills" class="pick"><legend>Inside</legend></fieldset>
-            <div class="many"><label for="pieces">Pieces</label><button type="button" id="less" aria-label="One less">−</button><input id="pieces" type="number" min="1" max="200" value="1" inputmode="numeric" /><button type="button" id="more" aria-label="One more">+</button></div>
+            <fieldset id="colours"><legend data-pt="Cor">Colour</legend></fieldset>
+            <fieldset id="materials" class="pick"><legend data-pt="Plástico">Plastic</legend></fieldset>
+            <fieldset id="qualities" class="pick"><legend data-pt="Acabamento">Finish</legend></fieldset>
+            <fieldset id="infills" class="pick"><legend data-pt="Por dentro">Inside</legend></fieldset>
+            <div class="many"><label for="pieces" data-pt="Peças">Pieces</label><button type="button" id="less" aria-label="One less" data-pt-label="Uma a menos">−</button><input id="pieces" type="number" min="1" max="200" value="1" inputmode="numeric" /><button type="button" id="more" aria-label="One more" data-pt-label="Uma a mais">+</button></div>
             <dl id="sums"></dl>
             <div id="made"></div>
             <div class="who">
-              <label>Your name<input id="client" autocomplete="name" maxlength="60" required /></label>
-              <label id="contactBox" hidden>Phone or email<input id="contact" maxlength="80" /></label>
+              <label><span data-pt="Seu nome">Your name</span><input id="client" autocomplete="name" maxlength="60" required /></label>
+              <label id="contactBox" hidden><span data-pt="Telefone ou e-mail">Phone or email</span><input id="contact" maxlength="80" /></label>
             </div>
             <button id="order">Place order</button>
             <p id="placed" role="status"></p>
@@ -70,38 +72,38 @@
       </section>
 
       <section id="floor" aria-labelledby="floorTitle">
-        <h2 id="floorTitle">The printers</h2>
+        <h2 id="floorTitle" data-pt="As impressoras">The printers</h2>
         <p id="floorSays"></p>
         <div id="printers"></div>
         <ul id="orders"></ul>
         <p id="floorTells" role="status"></p>
-        <form id="key" hidden><input class="hidden" autocomplete="username" value="shop" tabindex="-1" aria-hidden="true" readonly /><label>Key of the shop<input id="keyText" type="password" autocomplete="current-password" /></label><button>Show the orders</button></form>
-        <details id="settings"><summary>Change the prices and hours of the shop</summary><div id="fields"></div></details>
+        <form id="key" hidden><input class="hidden" autocomplete="username" value="shop" tabindex="-1" aria-hidden="true" readonly /><label><span data-pt="Chave da loja">Key of the shop</span><input id="keyText" type="password" autocomplete="current-password" /></label><button data-pt="Mostrar os pedidos">Show the orders</button></form>
+        <details id="settings"><summary data-pt="Mudar os preços e horários da loja">Change the prices and hours of the shop</summary><div id="fields"></div></details>
       </section>
 
       <section id="close" aria-labelledby="closeTitle">
-        <h2 id="closeTitle">How close it is to a real slicer</h2>
+        <h2 id="closeTitle" data-pt="O quanto chega perto de um fatiador de verdade">How close it is to a real slicer</h2>
         <div id="results"></div>
       </section>
 
       <section id="yours" aria-labelledby="yoursTitle">
-        <h2 id="yoursTitle">Run it in your shop</h2>
+        <h2 id="yoursTitle" data-pt="Use na sua loja">Run it in your shop</h2>
         <div class="columns">
           <div>
-            <p>The same page works with a small server that keeps the orders and the files. It slices each file again and uses its own price, whatever the browser says.</p>
+            <p data-pt="A mesma página funciona com um pequeno servidor que guarda os pedidos e os arquivos. Ele fatia cada arquivo de novo e usa o próprio preço, não importa o que o navegador diga.">The same page works with a small server that keeps the orders and the files. It slices each file again and uses its own price, whatever the browser says.</p>
             <pre><code>git clone https://github.com/jvsousalima/spool
 cd spool
 npm install
 npm start</code></pre>
           </div>
           <div>
-            <p>Your costs, hours and number of printers go in one file, <code>shop.json</code>. Clients see the price and the day, never your costs.</p>
-            <p>It needs Node 24 and nothing else: no account, no cloud service, no key to pay for.</p>
+            <p data-pt="Seus custos, horários e número de impressoras ficam em um arquivo só, <code>shop.json</code>. O cliente vê o preço e o dia, nunca os seus custos.">Your costs, hours and number of printers go in one file, <code>shop.json</code>. Clients see the price and the day, never your costs.</p>
+            <p data-pt="Precisa do Node 24 e de mais nada: sem conta, sem serviço na nuvem, sem chave para pagar.">It needs Node 24 and nothing else: no account, no cloud service, no key to pay for.</p>
           </div>
         </div>
       </section>
     </main>
 
-    <footer><p>Made by <a href="https://github.com/jvsousalima">João Victor Sousa</a>. <a href="https://github.com/jvsousalima/spool">Code on GitHub</a>, MIT license.</p></footer>
+    <footer><p data-pt="Feito por <a href='https://github.com/jvsousalima'>João Victor Sousa</a>. <a href='https://github.com/jvsousalima/spool'>Código no GitHub</a>, licença MIT.">Made by <a href="https://github.com/jvsousalima">João Victor Sousa</a>. <a href="https://github.com/jvsousalima/spool">Code on GitHub</a>, MIT license.</p></footer>
   </body>
 </html>

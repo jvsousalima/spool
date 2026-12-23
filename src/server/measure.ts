@@ -7,10 +7,12 @@ import { inspect } from '../engine/inspect';
 import { turned, weld } from '../engine/mesh';
 import { MATERIALS } from '../engine/profile';
 import { NotReadable, read } from '../engine/read';
+import { speak } from '../language';
 import { optionsFrom, profileOf } from '../shop/order';
 
 const [path = '', name = '', about = '{}'] = process.argv.slice(2);
-const { options: raw, turn } = JSON.parse(about);
+const { options: raw, turn, language = 'en' } = JSON.parse(about);
+speak(language);
 const options = optionsFrom(raw)!;
 let answer: object;
 try {

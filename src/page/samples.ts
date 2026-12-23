@@ -72,11 +72,12 @@ function rocket(): number[] {
   return [...body, ...fins];
 }
 
-export const SAMPLES = [
-  { file: 'headphone-hook.stl', title: 'Headphone hook', make: hook },
-  { file: 'planter.stl', title: 'Planter', make: planter },
-  { file: 'rocket.stl', title: 'Rocket with paper fins', make: rocket },
-] as const;
+interface Sample { file: [en: string, pt: string]; title: [en: string, pt: string]; make: () => number[] }
+export const SAMPLES: [Sample, Sample, Sample] = [
+  { file: ['headphone-hook.stl', 'gancho-de-fone.stl'], title: ['Headphone hook', 'Gancho para fone'], make: hook },
+  { file: ['planter.stl', 'vaso.stl'], title: ['Planter', 'Vaso de planta'], make: planter },
+  { file: ['rocket.stl', 'foguete.stl'], title: ['Rocket with paper fins', 'Foguete com asas de papel'], make: rocket },
+];
 
 export function stl(list: number[]): Uint8Array<ArrayBuffer> {
   const out = new DataView(new ArrayBuffer(84 + (list.length / 9) * 50));

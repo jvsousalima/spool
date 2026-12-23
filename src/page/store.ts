@@ -4,6 +4,7 @@
  */
 import type { Part } from '../engine/inspect';
 import type { Turn } from '../engine/mesh';
+import { language, t } from '../language';
 import { makeOrder, quote, type Options, type Order } from '../shop/order';
 import { EXAMPLE, type Price, type Shop } from '../shop/price';
 import { plan, type Slot, type Status } from '../shop/queue';
@@ -33,6 +34,9 @@ export interface Store {
 
 const KEEPS = 'spool';
 const HOUR = 3_600_000;
+
+/** The files of the made-up orders, in Portuguese. */
+const IN_PORTUGUESE: Record<string, string> = { 'made-up-101': 'jogo-de-xadrez.3mf', 'made-up-102': 'braco-de-drone.stl', 'made-up-103': 'cortador-de-biscoito.stl' };
 
 /** Orders of nobody, so that the example has a queue to wait in. */
 function madeUp(now: number): Order[] {
@@ -68,7 +72,7 @@ function local(): Store {
     },
     async floor() {
       const numbers = new Map(orders.map(({ id, number }) => [id, number]));
-      return { slots: plan(orders, shop, Date.now()).slots.map((slot) => ({ ...slot, number: numbers.get(slot.id)! })), orders };
+      return { slots: plan(orders, shop, Date.now()).slots.map((slot) => ({ ...slot, number: numbers.get(slot.id)! })), orders: orders.map((order) => ({ ...order, file: t(order.file, IN_PORTUGUESE[order.id] ?? order.file) })) };
     },
     async move(id, status) {
       if (status === 'gone') orders = orders.filter((order) => order.id !== id);
@@ -83,11 +87,11 @@ function local(): Store {
 
 function remote(hours: Hours): Store {
   let key = '';
-  const ask = (path: string, about: RequestInit = {}) => fetch(path, { ...about, headers: { ...about.headers, ...(key ? { authorization: `Bearer ${key}` } : {}) } });
+  const ask = (path: string, about: RequestInit = {}) => fetch(path, { ...about, headers: { ...about.headers, 'x-language': language(), ...(key ? { authorization: `Bearer ${key}` } : {}) } });
   const json = async (path: string, about?: RequestInit) => {
     const answer = await ask(path, about);
     const data = await answer.json().catch(() => ({}));
-    if (!answer.ok && answer.status !== 409) throw new Error(data.error ?? 'The shop did not answer. Try again in a moment.');
+    if (!answer.ok && answer.status !== 409) throw new Error(data.error ?? t('The shop did not answer. Try again in a moment.', 'A loja não respondeu. Tente de novo daqui a pouco.'));
     return data;
   };
   return {

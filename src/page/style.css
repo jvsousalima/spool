@@ -29,6 +29,10 @@ header, #counter { background: var(--room); transition: background-color 0.35s; 
 header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px var(--side); }
 .brand { font-size: 1.5rem; font-stretch: 150%; font-weight: 900; }
 nav { display: flex; gap: clamp(12px, 2.4vw, 30px); font-weight: 550; }
+.language { display: flex; gap: 4px; }
+.language button { white-space: nowrap; background: none; border: 1.5px solid transparent; border-radius: 99px; padding: 4px 12px; font-weight: 550; }
+.language button:hover { border-color: var(--ink); }
+.language button[aria-pressed='true'] { border-color: var(--ink); }
 nav a { text-decoration: none; padding: 6px 0; }
 nav a:hover { text-decoration: underline; }
 
@@ -70,6 +74,7 @@ nav a:hover { text-decoration: underline; }
 #troubles p { max-width: 60ch; }
 #troubles .stop strong { color: var(--stop); }
 #troubles .stop strong::before { content: 'Stop. '; }
+html[lang='pt-BR'] #troubles .stop strong::before { content: 'Pare. '; }
 #troubles button { flex: none; background: none; border: 1.5px solid var(--ink); border-radius: 99px; padding: 7px 16px; font-weight: 550; }
 #troubles button[aria-pressed='true'] { background: var(--ink); color: #fff; }
 
@@ -187,7 +192,8 @@ footer { padding: clamp(44px, 6vw, 80px) var(--side) 40px; max-width: 1480px; ma
   #orders .dot { align-self: start; margin-top: 2px; }
 }
 @media (max-width: 480px) {
-  nav a[href='#close'] { display: none; }
+  header { position: relative; flex-direction: column; align-items: start; gap: 4px; }
+  .language { position: absolute; top: 7px; right: calc(var(--side) - 8px); }
   #quote { padding: 20px 18px; border-radius: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }

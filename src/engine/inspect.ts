@@ -1,6 +1,7 @@
 /** Everything about one part: measures, price-ready numbers, what will give trouble and the best side to print on. */
 import { estimate, FITTED, type Estimate } from './estimate';
 import { layDown, turned, UPRIGHT, type Mesh, type Turn } from './mesh';
+import { local, t } from '../language';
 import type { Material, Profile } from './profile';
 import { Slicer, type Marks } from './slice';
 
@@ -29,8 +30,8 @@ export interface Part {
   marks: Marks;
 }
 
-const mm = (value: number) => (value < 10 ? value.toFixed(1) : value.toFixed(0));
-const grams = (value: number) => (value < 10 ? value.toFixed(1) : value.toFixed(0));
+const mm = (value: number) => local(value < 10 ? value.toFixed(1) : value.toFixed(0));
+const grams = mm;
 
 export function inspect(mesh: Mesh, profile: Profile, material: Material): Part {
   const size = mesh.high.map((high, axis) => high - mesh.low[axis]!) as Part['size'];
@@ -43,12 +44,14 @@ export function inspect(mesh: Mesh, profile: Profile, material: Material): Part 
     const share = Math.min(...[...profile.bed].sort((a, b) => b - a).map((bed, i) => bed / [...size].sort((a, b) => b - a)[i]!));
     const metres = biggest > 5000;
     troubles.push(metres
-      ? { kind: 'units', severity: 'stop', title: `This part would be ${(biggest / 1000).toFixed(1)} m long`, advice: 'The file probably has the wrong unit. Export it in millimetres.' }
-      : { kind: 'size', severity: 'stop', title: `Too big for the printer: ${mm(x)} × ${mm(y)} × ${mm(z)} mm`, advice: `The limit is ${profile.bed.join(' × ')} mm. Make it ${Math.floor(share * 100)}% of the size, or cut it in pieces.` });
+      ? { kind: 'units', severity: 'stop', title: t(`This part would be ${(biggest / 1000).toFixed(1)} m long`, `Esta peça teria ${local((biggest / 1000).toFixed(1))} m de comprimento`), advice: t('The file probably has the wrong unit. Export it in millimetres.', 'O arquivo deve estar na unidade errada. Exporte em milímetros.') }
+      : { kind: 'size', severity: 'stop', title: `${t('Too big for the printer', 'Grande demais para a impressora')}: ${mm(x)} × ${mm(y)} × ${mm(z)} mm`, advice: t(
+        `The limit is ${profile.bed.join(' × ')} mm. Make it ${Math.floor(share * 100)}% of the size, or cut it in pieces.`,
+        `O limite é ${profile.bed.join(' × ')} mm. Reduza para ${Math.floor(share * 100)}% do tamanho ou corte em pedaços.`) });
     return { size, volume: mesh.volume / 1000, estimate: { part: 0, support: 0, seconds: 0, supportSeconds: 0 }, layers: 0, base: 0, troubles, marks: empty };
   }
   if (biggest < 6) {
-    troubles.push({ kind: 'units', severity: 'stop', title: `Very small: its longest side has ${mm(biggest)} mm`, advice: `If it was drawn in inches, it should be ${mm(biggest * 25.4)} mm. If it was in centimetres, ${mm(biggest * 10)} mm.` });
+    troubles.push({ kind: 'units', severity: 'stop', title: t(`Very small: its longest side has ${mm(biggest)} mm`, `Muito pequena: o maior lado tem ${mm(biggest)} mm`), advice: t(`If it was drawn in inches, it should be ${mm(biggest * 25.4)} mm. If it was in centimetres, ${mm(biggest * 10)} mm.`, `Se foi desenhada em polegadas, deveria ter ${mm(biggest * 25.4)} mm. Se foi em centímetros, ${mm(biggest * 10)} mm.`) });
   }
 
   const { totals, marks } = new Slicer(mesh, profile, material, FITTED.time).run();
@@ -57,26 +60,34 @@ export function inspect(mesh: Mesh, profile: Profile, material: Material): Part 
 
   // A few open sides hardly change the part. When outlines don't close, layers come out wrong.
   if ((mesh.open && totals.broken > totals.outer.loops * 0.02) || mesh.volume <= 0) {
-    troubles.push({ kind: 'holes', severity: 'stop', title: 'The surface has holes', advice: `${mesh.open.toLocaleString('en')} edges have nothing on the other side, so the printer can't tell inside from outside. Repair the file before printing; the price may change.` });
+    troubles.push({ kind: 'holes', severity: 'stop', title: t('The surface has holes', 'A superfície tem buracos'), advice: t(
+      `${mesh.open.toLocaleString('en')} edges have nothing on the other side, so the printer can't tell inside from outside. Repair the file before printing; the price may change.`,
+      `${mesh.open.toLocaleString('pt-BR')} arestas não têm nada do outro lado, então a impressora não sabe o que é dentro e o que é fora. Conserte o arquivo antes de imprimir; o preço pode mudar.`) });
   } else if (mesh.open) {
-    troubles.push({ kind: 'holes', severity: 'fix', title: 'Small holes in the surface', advice: `${mesh.open.toLocaleString('en')} open ${mesh.open === 1 ? 'edge' : 'edges'}. The slicer can usually close them, but look at the result before printing.` });
+    troubles.push({ kind: 'holes', severity: 'fix', title: t('Small holes in the surface', 'Pequenos buracos na superfície'), advice: t(
+      `${mesh.open.toLocaleString('en')} open ${mesh.open === 1 ? 'edge' : 'edges'}. The slicer can usually close them, but look at the result before printing.`,
+      `${mesh.open.toLocaleString('pt-BR')} ${mesh.open === 1 ? 'aresta aberta' : 'arestas abertas'}. O fatiador costuma conseguir fechar, mas olhe o resultado antes de imprimir.`) });
   }
   if (totals.thin / area > 0.004 && totals.thin * profile.layer > 2) {
-    troubles.push({ kind: 'thin', severity: totals.thin / area > 0.05 ? 'stop' : 'fix', title: 'Walls thinner than the nozzle', advice: `The nozzle draws lines of ${profile.outerWidth} mm. What is thinner than that disappears. Make it at least 0.8 mm.`, marks: 'thin' });
+    troubles.push({ kind: 'thin', severity: totals.thin / area > 0.05 ? 'stop' : 'fix', title: t('Walls thinner than the nozzle', 'Paredes mais finas que o bico'), advice: t(
+      `The nozzle draws lines of ${profile.outerWidth} mm. What is thinner than that disappears. Make it at least 0.8 mm.`,
+      `O bico desenha linhas de ${local(String(profile.outerWidth))} mm. O que é mais fino que isso some. Use pelo menos 0,8 mm.`), marks: 'thin' });
   } else if (totals.weak / area > 0.25) {
-    troubles.push({ kind: 'weak', severity: 'note', title: 'Many thin walls', advice: 'Much of this part has less than 0.8 mm. It prints, but it bends and breaks easily.' });
+    troubles.push({ kind: 'weak', severity: 'note', title: t('Many thin walls', 'Muitas paredes finas'), advice: t('Much of this part has less than 0.8 mm. It prints, but it bends and breaks easily.', 'Boa parte desta peça tem menos de 0,8 mm. Ela imprime, mas entorta e quebra fácil.') });
   }
   if (totals.floating) {
-    troubles.push({ kind: 'floating', severity: 'fix', title: totals.floating === 1 ? 'One piece starts in the air' : `${totals.floating} places start in the air`, advice: 'They only print with support under them, and support leaves marks.', marks: 'floating' });
+    troubles.push({ kind: 'floating', severity: 'fix', title: totals.floating === 1 ? t('One piece starts in the air', 'Uma parte começa no ar') : t(`${totals.floating} places start in the air`, `${totals.floating} partes começam no ar`), advice: t('They only print with support under them, and support leaves marks.', 'Só dá para imprimir isso com suporte embaixo, e o suporte deixa marcas.'), marks: 'floating' });
   }
   if (result.support > 0.3 && result.support / (result.part + result.support) > 0.03) {
     const share = Math.round((100 * result.support) / (result.part + result.support));
-    troubles.push({ kind: 'support', severity: share > 30 ? 'fix' : 'note', title: `Needs ${grams(result.support)} g of support`, advice: `${share}% of the plastic is thrown away, and the places it touches come out rough.`, marks: 'support' });
+    troubles.push({ kind: 'support', severity: share > 30 ? 'fix' : 'note', title: t(`Needs ${grams(result.support)} g of support`, `Precisa de ${grams(result.support)} g de suporte`), advice: t(`${share}% of the plastic is thrown away, and the places it touches come out rough.`, `${share}% do plástico vai para o lixo, e onde ele encosta fica áspero.`), marks: 'support' });
   }
   const across = Math.sqrt(totals.touches);
-  if (totals.touches < 1) troubles.push({ kind: 'small-base', severity: 'fix', title: 'Almost nothing touches the table', advice: 'It can come loose while printing. Turn it, or give it a flat side.' });
-  else if (z > 40 && z / across > 6) troubles.push({ kind: 'tall', severity: 'fix', title: 'Tall and thin', advice: `It is ${mm(z)} mm tall on a base of ${(totals.touches / 100).toFixed(1)} cm². It needs a wide edge around the base so that it doesn't fall.` });
-  if (mesh.pieces > 1 && mesh.pieces <= 200) troubles.push({ kind: 'pieces', severity: 'note', title: `${mesh.pieces} separate pieces in the file`, advice: 'They print together, in the places where they are in the file.' });
+  if (totals.touches < 1) troubles.push({ kind: 'small-base', severity: 'fix', title: t('Almost nothing touches the table', 'Quase nada encosta na mesa'), advice: t('It can come loose while printing. Turn it, or give it a flat side.', 'A peça pode se soltar durante a impressão. Vire, ou crie um lado plano.') });
+  else if (z > 40 && z / across > 6) troubles.push({ kind: 'tall', severity: 'fix', title: t('Tall and thin', 'Alta e fina'), advice: t(
+    `It is ${mm(z)} mm tall on a base of ${(totals.touches / 100).toFixed(1)} cm². It needs a wide edge around the base so that it doesn't fall.`,
+    `Tem ${mm(z)} mm de altura em uma base de ${local((totals.touches / 100).toFixed(1))} cm². Precisa de uma borda larga em volta da base para não cair.`) });
+  if (mesh.pieces > 1 && mesh.pieces <= 200) troubles.push({ kind: 'pieces', severity: 'note', title: t(`${mesh.pieces} separate pieces in the file`, `${mesh.pieces} peças separadas no arquivo`), advice: t('They print together, in the places where they are in the file.', 'Elas são impressas juntas, nos lugares em que estão no arquivo.') });
 
   const order: Severity[] = ['stop', 'fix', 'note'];
   troubles.sort((a, b) => order.indexOf(a.severity) - order.indexOf(b.severity));

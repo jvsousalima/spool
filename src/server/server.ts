@@ -9,6 +9,7 @@ import { extname, join, resolve, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { pathToFileURL } from 'node:url';
 import type { Part } from '../engine/inspect';
+import type { Language } from '../language';
 import type { Turn } from '../engine/mesh';
 import { makeOrder, optionsFrom, quote, type Options, type Order } from '../shop/order';
 import { EXAMPLE, type Shop } from '../shop/price';
@@ -38,17 +39,20 @@ const SAFE = {
 const LOADER = pathToFileURL(createRequire(import.meta.url).resolve('tsx')).href;
 const QUIET = Object.fromEntries(['SystemRoot', 'TEMP', 'TMP', 'TMPDIR', 'PATH'].flatMap((name) => (process.env[name] ? [[name, process.env[name]]] : []))) as NodeJS.ProcessEnv;
 
+const languageOf = ({ headers }: IncomingMessage): Language => (headers['x-language'] === 'pt' ? 'pt' : 'en');
+
 class Refused extends Error {
-  constructor(readonly status: number, says: string) { super(says); }
+  /** Many people talk to the server at the same time, so each answer carries the two languages. */
+  constructor(readonly status: number, says: string, readonly portuguese = says) { super(says); }
 }
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const text = (value: unknown, most: number) => (typeof value === 'string' ? value.replace(/\p{C}/gu, ' ').trim().slice(0, most) : '');
-const number = (value: unknown, most: number) => { if (typeof value !== 'number' || !(value >= 0 && value <= most)) throw new Refused(400, 'These measures make no sense.'); return value; };
+const number = (value: unknown, most: number) => { if (typeof value !== 'number' || !(value >= 0 && value <= most)) throw new Refused(400, 'These measures make no sense.', 'Estas medidas não fazem sentido.'); return value; };
 
 /** Only a real turn: it can't stretch the part, or mirror it. */
 export function turnFrom(raw: unknown): Turn {
   const turn = raw as number[];
-  const wrong = new Refused(400, 'This is not a way to turn a part.');
+  const wrong = new Refused(400, 'This is not a way to turn a part.', 'Não dá para virar uma peça assim.');
   if (!Array.isArray(raw) || turn.length !== 9 || !turn.every((value) => typeof value === 'number' && Math.abs(value) <= 1.001)) throw wrong;
   const row = (i: number) => turn.slice(i * 3, i * 3 + 3) as [number, number, number];
   const [a, b, c] = [row(0), row(1), row(2)];
@@ -91,7 +95,7 @@ export function openShop({ data, page, shop, key, addressHeader }: Settings): Se
     one.at = now;
     if (tries.size > 10_000) for (const [name, { at }] of tries) if (now - at > 600_000) tries.delete(name);
     tries.set(from, one);
-    if (one.left < 1) throw new Refused(429, 'Too many tries. Wait a minute.');
+    if (one.left < 1) throw new Refused(429, 'Too many tries. Wait a minute.', 'Tentativas demais. Espere um minuto.');
     one.left--;
   };
 
@@ -100,7 +104,7 @@ export function openShop({ data, page, shop, key, addressHeader }: Settings): Se
     let size = 0;
     for await (const piece of request) {
       size += piece.length;
-      if (size > most) throw new Refused(413, `The file is over ${Math.round(most / 2 ** 20)} MB.`);
+      if (size > most) throw new Refused(413, `The file is over ${Math.round(most / 2 ** 20)} MB.`, `O arquivo passa de ${Math.round(most / 2 ** 20)} MB.`);
       pieces.push(piece);
     }
     return Buffer.concat(pieces);
@@ -110,22 +114,22 @@ export function openShop({ data, page, shop, key, addressHeader }: Settings): Se
       const value: unknown = JSON.parse((await body(request, 20_000)).toString());
       if (isObject(value)) return value;
     } catch (error) { if (error instanceof Refused) throw error; }
-    throw new Refused(400, 'I could not read this request.');
+    throw new Refused(400, 'I could not read this request.', 'Não consegui ler este envio.');
   };
 
   // One file at a time, so that many orders together don't stop the computer.
   let turnToSlice: Promise<unknown> = Promise.resolve();
   let inLine = 0;
-  function measure(path: string, name: string, options: Options, turn: Turn): Promise<Part> {
-    if (inLine >= 8) throw new Refused(503, 'The shop is busy with other files. Try again in a minute.');
+  function measure(path: string, name: string, options: Options, turn: Turn, language: Language): Promise<Part> {
+    if (inLine >= 8) throw new Refused(503, 'The shop is busy with other files. Try again in a minute.', 'A loja está ocupada com outros arquivos. Tente de novo em um minuto.');
     inLine++;
     const mine = turnToSlice.then(() => new Promise<Part>((done, fail) => {
-      const child = spawn(process.execPath, ['--max-old-space-size=2048', '--import', LOADER, join(import.meta.dirname, 'measure.ts'), path, name, JSON.stringify({ options, turn })], { stdio: ['ignore', 'pipe', 'inherit'], timeout: 90_000, env: QUIET, windowsHide: true });
+      const child = spawn(process.execPath, ['--max-old-space-size=2048', '--import', LOADER, join(import.meta.dirname, 'measure.ts'), path, name, JSON.stringify({ options, turn, language })], { stdio: ['ignore', 'pipe', 'inherit'], timeout: 90_000, env: QUIET, windowsHide: true });
       let says = '';
       child.stdout.on('data', (piece) => { says += piece; });
       child.on('error', fail);
       child.on('close', (code) => {
-        if (code) return fail(new Refused(422, 'This file is too heavy to measure here. Send it to the shop another way.'));
+        if (code) return fail(new Refused(422, 'This file is too heavy to measure here. Send it to the shop another way.', 'Este arquivo é pesado demais para medir aqui. Envie para a loja de outro jeito.'));
         const answer = JSON.parse(says) as { part?: Part; says?: string };
         if (answer.part) done(answer.part);
         else fail(new Refused(422, answer.says!));
@@ -138,20 +142,20 @@ export function openShop({ data, page, shop, key, addressHeader }: Settings): Se
   async function place(request: IncomingMessage) {
     allow(request, 'order', 6, 1);
     let about: Record<string, unknown>;
-    try { about = JSON.parse(decodeURIComponent(String(request.headers['x-order']))); } catch { throw new Refused(400, 'I could not read this order.'); }
-    if (!isObject(about)) throw new Refused(400, 'I could not read this order.');
+    try { about = JSON.parse(decodeURIComponent(String(request.headers['x-order']))); } catch { throw new Refused(400, 'I could not read this order.', 'Não consegui ler este pedido.'); }
+    if (!isObject(about)) throw new Refused(400, 'I could not read this order.', 'Não consegui ler este pedido.');
     const options = isObject(about.options) ? optionsFrom(about.options) : null;
-    if (!options) throw new Refused(400, 'This shop does not have what was asked for.');
+    if (!options) throw new Refused(400, 'This shop does not have what was asked for.', 'Esta loja não tem o que foi pedido.');
     const client = text(about.client, 60), contact = text(about.contact, 80);
     const name = text(about.name, 120).replace(/[\\/:*?"<>|]/g, '_');
     const kind = extname(name).toLowerCase();
-    if (!client || !contact) throw new Refused(400, 'The shop needs a name and a way to answer.');
-    if (!KINDS.includes(kind)) throw new Refused(415, 'Send an STL, a 3MF or an OBJ.');
+    if (!client || !contact) throw new Refused(400, 'The shop needs a name and a way to answer.', 'A loja precisa de um nome e de um jeito de responder.');
+    if (!KINDS.includes(kind)) throw new Refused(415, 'Send an STL, a 3MF or an OBJ.', 'Envie um STL, um 3MF ou um OBJ.');
     const turn = turnFrom(about.turn);
     const id = randomUUID(), path = join(data, 'files', id + kind);
     try {
       await writeFile(path, await body(request, MOST_BYTES), { flag: 'wx' });
-      const part = await measure(path, name, options, turn);
+      const part = await measure(path, name, options, turn, languageOf(request));
       const order = makeOrder(id, 0, name, part, options, shop, all(), Date.now(), client, contact);
       const { price, promised, status, number: _, ...rest } = order;
       const total = price?.total ?? null;
@@ -177,7 +181,7 @@ export function openShop({ data, page, shop, key, addressHeader }: Settings): Se
       allow(request, 'quote', 120, 120);
       const { options: raw, part } = await json(request);
       const options = isObject(raw) ? optionsFrom(raw) : null;
-      if (!options || !isObject(part) || !isObject(part.estimate) || !Array.isArray(part.size) || part.size.length !== 3) throw new Refused(400, 'I could not read this request.');
+      if (!options || !isObject(part) || !isObject(part.estimate) || !Array.isArray(part.size) || part.size.length !== 3) throw new Refused(400, 'I could not read this request.', 'Não consegui ler este envio.');
       const measured = {
         size: part.size.map((value) => number(value, 1e5)), layers: number(part.layers, 1e5), volume: 0, base: 0, marks: { support: [], thin: [], floating: [] },
         estimate: { part: number(part.estimate.part, 1e5), support: number(part.estimate.support, 1e5), seconds: number(part.estimate.seconds, 1e7), supportSeconds: 0 },
@@ -194,31 +198,31 @@ export function openShop({ data, page, shop, key, addressHeader }: Settings): Se
 
     if (pathname.startsWith('/api/orders')) {
       allow(request, 'shop', 60, 60);
-      if (!mayEnter(request)) { allow(request, 'key', 10, 5); throw new Refused(401, 'That is not the key.'); }
+      if (!mayEnter(request)) { allow(request, 'key', 10, 5); throw new Refused(401, 'That is not the key.', 'Essa não é a chave.'); }
       if (does === 'GET /api/orders') return send(all());
       const [, id, wants] = /^\/api\/orders\/([0-9a-f-]{36})(\/file)?$/.exec(pathname) ?? [];
       const row = id && db.prepare('SELECT kind, about FROM orders WHERE id = ?').get(id);
-      if (!row) throw new Refused(404, 'There is no such order.');
+      if (!row) throw new Refused(404, 'There is no such order.', 'Esse pedido não existe.');
       const path = join(data, 'files', id + String(row.kind));
       if (request.method === 'GET' && wants) {
-        if (!existsSync(path)) throw new Refused(404, 'The file is gone.');
+        if (!existsSync(path)) throw new Refused(404, 'The file is gone.', 'O arquivo não está mais aqui.');
         response.writeHead(200, { ...SAFE, 'content-type': 'application/octet-stream', 'content-disposition': 'attachment', 'content-length': statSync(path).size });
         return void createReadStream(path).pipe(response);
       }
       if (request.method === 'POST' && !wants) {
         const { status } = await json(request);
         if (status === 'gone') { db.prepare('DELETE FROM orders WHERE id = ?').run(id); await rm(path, { force: true }); return send({}); }
-        if (!(['waiting', 'printing', 'done'] satisfies Status[] as unknown[]).includes(status)) throw new Refused(400, 'There is no such state.');
+        if (!(['waiting', 'printing', 'done'] satisfies Status[] as unknown[]).includes(status)) throw new Refused(400, 'There is no such state.', 'Esse estado não existe.');
         const about = { ...JSON.parse(String(row.about)), ...(status === 'printing' ? { began: Date.now() } : {}) };
         db.prepare('UPDATE orders SET status = ?, about = ? WHERE id = ?').run(status as string, JSON.stringify(about), id);
         return send({});
       }
     }
-    if (request.method !== 'GET' || pathname.startsWith('/api/')) throw new Refused(404, 'There is nothing here.');
+    if (request.method !== 'GET' || pathname.startsWith('/api/')) throw new Refused(404, 'There is nothing here.', 'Não há nada aqui.');
 
     const root = resolve(page);
     const file = resolve(root, `.${pathname === '/' ? '/index.html' : decodeURIComponent(pathname)}`);
-    if (!file.startsWith(root + sep) || !existsSync(file) || !statSync(file).isFile()) throw new Refused(404, 'There is nothing here.');
+    if (!file.startsWith(root + sep) || !existsSync(file) || !statSync(file).isFile()) throw new Refused(404, 'There is nothing here.', 'Não há nada aqui.');
     const type = TYPES[extname(file)] ?? 'application/octet-stream';
     response.writeHead(200, { ...SAFE, 'content-type': type, 'cache-control': pathname.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' });
     if (!file.endsWith('index.html')) return void createReadStream(file).pipe(response);
@@ -231,10 +235,11 @@ export function openShop({ data, page, shop, key, addressHeader }: Settings): Se
   const server = createServer((request, response) => {
     answer(request, response).catch((error: unknown) => {
       const known = error instanceof Refused;
+      const portuguese = languageOf(request) === 'pt';
       if (!known) console.error(error);
       if (response.headersSent) return void response.destroy();
       // What is left of a big file is not worth reading.
-      response.writeHead(known ? error.status : 500, { ...SAFE, 'content-type': 'application/json', connection: 'close' }).end(JSON.stringify({ error: known ? error.message : 'Something went wrong in the shop.' }));
+      response.writeHead(known ? error.status : 500, { ...SAFE, 'content-type': 'application/json', connection: 'close' }).end(JSON.stringify({ error: known ? (portuguese ? error.portuguese : error.message) : portuguese ? 'Algo deu errado na loja.' : 'Something went wrong in the shop.' }));
     });
   });
   server.requestTimeout = 180_000;

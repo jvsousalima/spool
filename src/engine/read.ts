@@ -1,5 +1,6 @@
 /** Reads the 3D files that clients send: STL, 3MF and OBJ. */
 import { strFromU8, unzipSync } from 'fflate';
+import { t } from '../language';
 
 /** Nine numbers for each triangle, in millimetres: x, y and z of its three corners. */
 export type Triangles = Float32Array;
@@ -13,16 +14,16 @@ export const MOST_TRIANGLES = 3_000_000;
 
 export function read(name: string, bytes: Uint8Array): Triangles {
   const triangles = parse(name, bytes);
-  if (!triangles.length) throw new NotReadable('There is no solid shape in this file.');
-  if (!triangles.every(Number.isFinite)) throw new NotReadable('This file is damaged: some of its corners have no position.');
+  if (!triangles.length) throw new NotReadable(t('There is no solid shape in this file.', 'Não há nenhuma forma sólida neste arquivo.'));
+  if (!triangles.every(Number.isFinite)) throw new NotReadable(t('This file is damaged: some of its corners have no position.', 'Este arquivo está danificado: alguns vértices não têm posição.'));
   return triangles;
 }
 
 function parse(name: string, bytes: Uint8Array): Triangles {
   if (bytes[0] === 0x50 && bytes[1] === 0x4b) return read3mf(bytes);
   if (/\.obj$/i.test(name)) return readObj(text(bytes));
-  if (/\.(step|stp|iges|igs|f3d|sldprt|ipt)$/i.test(name)) throw new NotReadable('This is a CAD drawing. Export it as STL or 3MF and send that file.');
-  if (/\.gcode$/i.test(name)) throw new NotReadable('This file is already sliced for a printer. Send the STL or 3MF that it came from.');
+  if (/\.(step|stp|iges|igs|f3d|sldprt|ipt)$/i.test(name)) throw new NotReadable(t('This is a CAD drawing. Export it as STL or 3MF and send that file.', 'Este é um desenho de CAD. Exporte como STL ou 3MF e envie esse arquivo.'));
+  if (/\.gcode$/i.test(name)) throw new NotReadable(t('This file is already sliced for a printer. Send the STL or 3MF that it came from.', 'Este arquivo já foi fatiado para uma impressora. Envie o STL ou 3MF de onde ele saiu.'));
   return readStl(bytes);
 }
 
@@ -44,7 +45,7 @@ function readStl(bytes: Uint8Array): Triangles {
     }
     return triangles;
   }
-  if (!startsLikeText(bytes)) throw new NotReadable(count ? 'This STL is cut short: the download or the export did not finish.' : 'This is not a 3D file that I know. Send an STL, a 3MF or an OBJ.');
+  if (!startsLikeText(bytes)) throw new NotReadable(count ? t('This STL is cut short: the download or the export did not finish.', 'Este STL está cortado: o download ou a exportação não terminou.') : t('This is not a 3D file that I know. Send an STL, a 3MF or an OBJ.', 'Não conheço este tipo de arquivo 3D. Envie um STL, um 3MF ou um OBJ.'));
   const corners = [...text(bytes).matchAll(/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g)];
   limit(corners.length / 3);
   const triangles = new Float32Array(Math.floor(corners.length / 3) * 9);
@@ -65,7 +66,7 @@ function readObj(source: string): Triangles {
         const index = parseInt(corner, 10);
         return (index < 0 ? corners.length / 3 + index : index - 1) * 3;
       });
-      if (!face.every((at) => at >= 0 && at < corners.length)) throw new NotReadable('This OBJ is damaged: a face uses a corner that is not in the file.');
+      if (!face.every((at) => at >= 0 && at < corners.length)) throw new NotReadable(t('This OBJ is damaged: a face uses a corner that is not in the file.', 'Este OBJ está danificado: uma face usa um vértice que não está no arquivo.'));
       for (let i = 2; i < face.length; i++) for (const at of [face[0]!, face[i - 1]!, face[i]!]) triangles.push(corners[at]!, corners[at + 1]!, corners[at + 2]!);
       limit(triangles.length / 9);
     }
@@ -102,16 +103,16 @@ function read3mf(bytes: Uint8Array): Triangles {
       filter: ({ name, originalSize }) => {
         if (!/\.model$/i.test(name)) return false;
         unpacked += originalSize;
-        if (unpacked > MOST_BYTES) throw new NotReadable('This 3MF is too big when unpacked.');
+        if (unpacked > MOST_BYTES) throw new NotReadable(t('This 3MF is too big when unpacked.', 'Este 3MF fica grande demais quando aberto.'));
         return true;
       },
     });
   } catch (error) {
     if (error instanceof NotReadable) throw error;
-    throw new NotReadable('This file is damaged: it could not be unpacked.');
+    throw new NotReadable(t('This file is damaged: it could not be unpacked.', 'Este arquivo está danificado: não foi possível abrir.'));
   }
   const paths = Object.keys(files);
-  if (!paths.length) throw new NotReadable('This zip is not a 3MF. Unpack it and send the 3D file that is inside.');
+  if (!paths.length) throw new NotReadable(t('This zip is not a 3MF. Unpack it and send the 3D file that is inside.', 'Este zip não é um 3MF. Extraia e envie o arquivo 3D que está dentro.'));
 
   interface Thing { triangles?: Float32Array; parts: { path: string; id: string; move: Move }[] }
   const things = new Map<string, Thing>();
