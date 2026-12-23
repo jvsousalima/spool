@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spool: instant quotes for 3D printing</title>
+    <meta name="description" content="Drop a 3D file. Spool slices it in the browser, shows what will go wrong in the print, finds a better side to print on, and gives the price and the day." />
+    <meta property="og:url" content="https://spool-quote.vercel.app">
+    <meta property="og:image" content="https://spool-quote.vercel.app/share.jpg">
+    <meta property="og:title" content="Spool: instant quotes for 3D printing" />
+    <meta property="og:description" content="Drop a 3D file and get the price, the day it will be ready, and what will go wrong in the print." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="628" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#a9d3dc" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/page/main.ts"></script>
+  </head>
+  <body>
+    <header>
+      <strong class="brand">Spool</strong>
+      <nav><a href="#floor">Printers</a><a href="#close">How close it is</a><a href="https://github.com/jvsousalima/spool">GitHub</a></nav>
+    </header>
+
+    <main>
+      <section id="counter" aria-labelledby="title">
+        <div class="hello">
+          <h1 id="title">Drop a 3D file, get the price</h1>
+          <p>It slices the part right here, shows what will go wrong in the print, and says when it can be ready.</p>
+        </div>
+
+        <div class="bench">
+          <div class="left">
+            <div id="stage">
+              <div id="upTo"><input id="layer" type="range" min="1" max="1" value="1" step="1" aria-label="Show the part up to this layer" /><output id="layerSays"></output></div>
+              <p id="working" role="status"></p>
+              <p id="over" aria-hidden="true">Drop it here</p>
+            </div>
+            <div class="files">
+              <label class="choose">Choose a file<input id="file" type="file" accept=".stl,.3mf,.obj" /></label>
+              <span class="kinds">STL, 3MF or OBJ. <span id="stays"></span></span>
+              <div id="samples" role="group" aria-labelledby="orTry"><span id="orTry">Or try:</span></div>
+            </div>
+            <div id="report">
+              <p id="about"></p>
+              <div id="better" hidden></div>
+              <ul id="troubles"></ul>
+            </div>
+          </div>
+
+          <form id="quote" aria-label="Quote">
+            <p id="price" role="status"></p>
+            <p id="ready"></p>
+            <fieldset id="colours"><legend>Colour</legend></fieldset>
+            <fieldset id="materials" class="pick"><legend>Plastic</legend></fieldset>
+            <fieldset id="qualities" class="pick"><legend>Finish</legend></fieldset>
+            <fieldset id="infills" class="pick"><legend>Inside</legend></fieldset>
+            <div class="many"><label for="pieces">Pieces</label><button type="button" id="less" aria-label="One less">−</button><input id="pieces" type="number" min="1" max="200" value="1" inputmode="numeric" /><button type="button" id="more" aria-label="One more">+</button></div>
+            <dl id="sums"></dl>
+            <div id="made"></div>
+            <div class="who">
+              <label>Your name<input id="client" autocomplete="name" maxlength="60" required /></label>
+              <label id="contactBox" hidden>Phone or email<input id="contact" maxlength="80" /></label>
+            </div>
+            <button id="order">Place order</button>
+            <p id="placed" role="status"></p>
+          </form>
+        </div>
+      </section>
+
+      <section id="floor" aria-labelledby="floorTitle">
+        <h2 id="floorTitle">The printers</h2>
+        <p id="floorSays"></p>
+        <div id="printers"></div>
+        <ul id="orders"></ul>
+        <p id="floorTells" role="status"></p>
+        <form id="key" hidden><input class="hidden" autocomplete="username" value="shop" tabindex="-1" aria-hidden="true" readonly /><label>Key of the shop<input id="keyText" type="password" autocomplete="current-password" /></label><button>Show the orders</button></form>
+        <details id="settings"><summary>Change the prices and hours of the shop</summary><div id="fields"></div></details>
+      </section>
+
+      <section id="close" aria-labelledby="closeTitle">
+        <h2 id="closeTitle">How close it is to a real slicer</h2>
+        <div id="results"></div>
+      </section>
+
+      <section id="yours" aria-labelledby="yoursTitle">
+        <h2 id="yoursTitle">Run it in your shop</h2>
+        <div class="columns">
+          <div>
+            <p>The same page works with a small server that keeps the orders and the files. It slices each file again and uses its own price, whatever the browser says.</p>
+            <pre><code>git clone https://github.com/jvsousalima/spool
+cd spool
+npm install
+npm start</code></pre>
+          </div>
+          <div>
+            <p>Your costs, hours and number of printers go in one file, <code>shop.json</code>. Clients see the price and the day, never your costs.</p>
+            <p>It needs Node 24 and nothing else: no account, no cloud service, no key to pay for.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer><p>Made by <a href="https://github.com/jvsousalima">João Victor Sousa</a>. <a href="https://github.com/jvsousalima/spool">Code on GitHub</a>, MIT license.</p></footer>
+  </body>
+</html>

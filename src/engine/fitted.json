@@ -1,0 +1,32 @@
+{
+ "time": {
+  "outer": 1.092,
+  "inner": 0.8265,
+  "first": 1.568,
+  "solid": 0.6112,
+  "top": 0.8,
+  "over": 0.9149,
+  "bridge": 0.8972,
+  "sparse": 0.9906,
+  "gap": 0.01554,
+  "line": 0.02889,
+  "loop": 0.3352,
+  "region": 0.1573,
+  "layer": 2.196
+ },
+ "plastic": {
+  "walls": 1.016,
+  "solid": 0.9653,
+  "over": 1.96,
+  "grid": 1.099,
+  "start": 52.99
+ },
+ "support": {
+  "contact": 1.146,
+  "column": 0.06296,
+  "time": 0.3047,
+  "reach": 0.2967
+ },
+ "prepare": 392,
+ "overall": 1.062
+}
